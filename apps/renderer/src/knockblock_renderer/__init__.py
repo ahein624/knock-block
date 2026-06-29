@@ -1,0 +1,1 @@
+"""KnockBlock display renderer service."""
