@@ -1,0 +1,45 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    environment:
+      KNOCKBLOCK_DATABASE_URL: sqlite+aiosqlite:////data/knockblock.db
+      KNOCKBLOCK_RENDERER_URL: http://renderer:8001
+      KNOCKBLOCK_CORS_ORIGINS: '["http://localhost:3000"]'
+    ports: ["8000:8000"]
+    volumes: ["knockblock-data:/data"]
+    depends_on:
+      renderer: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/system')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  renderer:
+    build:
+      context: .
+      dockerfile: apps/renderer/Dockerfile
+    environment:
+      KNOCKBLOCK_DISPLAY_DRIVER: emulator
+      KNOCKBLOCK_PREVIEW_PATH: /previews/current.png
+    ports: ["8001:8001"]
+    volumes: ["knockblock-previews:/previews"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    ports: ["3000:3000"]
+    depends_on:
+      backend: { condition: service_healthy }
+
+volumes:
+  knockblock-data:
+  knockblock-previews:
